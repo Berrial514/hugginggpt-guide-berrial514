@@ -1,0 +1,674 @@
+{
+  "simulation": {
+    "title": "HuggingGPT-style 四阶段规则模拟（非真实 LLM 复现）",
+    "disclaimer": "本实验是人工编写的规则/受控模拟，不是真实 ChatGPT、HuggingGPT 或 Hugging Face API 的复现；结果只用于展示四阶段流水线、输出形态和记录管线，不能作为模型性能结论。",
+    "token_note": "token 是启发式估算：CJK 字符数 ÷ 1.5 + 其他字符数 ÷ 4，向上取整；不是实际 tokenizer 输出。",
+    "pipeline_note": "四阶段：任务规划 → 模型选择 → 任务执行 → 响应生成。",
+    "model_library": [
+      {
+        "id": "text-summarizer",
+        "task": "text_summarization",
+        "description": "本地规则模型：把一段文本压缩为一句话摘要。"
+      },
+      {
+        "id": "image-classifier",
+        "task": "image_classification",
+        "description": "本地规则模型：对 mock 图像返回一个类别标签。"
+      },
+      {
+        "id": "doc-qa",
+        "task": "document_qa",
+        "description": "本地规则模型：根据给定文档回答一个问题。"
+      },
+      {
+        "id": "translator",
+        "task": "translation",
+        "description": "本地规则模型：在指定的源语言和目标语言之间翻译。"
+      },
+      {
+        "id": "table-analyzer",
+        "task": "data_analysis",
+        "description": "本地规则模型：汇总表格数值并计算总量。"
+      },
+      {
+        "id": "chart-generator",
+        "task": "chart_generation",
+        "description": "本地规则模型：根据已分析的数据生成图表规格。"
+      }
+    ],
+    "methods": [
+      {
+        "id": "direct_answer",
+        "label": "Direct answer",
+        "short": "Direct"
+      },
+      {
+        "id": "single_model",
+        "label": "Single-model",
+        "short": "Single"
+      },
+      {
+        "id": "hugginggpt_style",
+        "label": "HuggingGPT-style",
+        "short": "四阶段"
+      }
+    ],
+    "summary": {
+      "direct_answer": {
+        "cases": 5,
+        "correct": 3,
+        "accuracy": 0.6,
+        "avg_steps": 1.0,
+        "avg_model_calls": 0.0,
+        "avg_estimated_tokens": 22.6,
+        "failed_case_ids": [
+          "image_classification",
+          "chart_generation"
+        ]
+      },
+      "single_model": {
+        "cases": 5,
+        "correct": 4,
+        "accuracy": 0.8,
+        "avg_steps": 1.0,
+        "avg_model_calls": 1.0,
+        "avg_estimated_tokens": 24.0,
+        "failed_case_ids": [
+          "chart_generation"
+        ]
+      },
+      "hugginggpt_style": {
+        "cases": 5,
+        "correct": 5,
+        "accuracy": 1.0,
+        "avg_steps": 4.0,
+        "avg_model_calls": 1.2,
+        "avg_estimated_tokens": 96.6,
+        "failed_case_ids": []
+      }
+    }
+  },
+  "cases": [
+    {
+      "id": "text_summary",
+      "title": "文本摘要",
+      "category": "language",
+      "category_label": "语言任务",
+      "request": "请用一句话概括下面这段话。",
+      "input": {
+        "text": "HuggingGPT 让大语言模型充当控制器：它先拆分任务，再为每个子任务选择 Hugging Face 上的专家模型，最后汇总执行结果。该框架把语言作为连接多种模型与模态的接口。"
+      },
+      "expected": "HuggingGPT 用 LLM 作为控制器，调度多种专家模型完成复杂 AI 任务。",
+      "direct_answer": {
+        "method": "direct_answer",
+        "case_id": "text_summary",
+        "success": true,
+        "steps": 1,
+        "model_calls": 0,
+        "estimated_tokens": 28,
+        "output": "HuggingGPT 用 LLM 作为控制器，调度多种专家模型完成复杂 AI 任务。",
+        "final_response": "HuggingGPT 用 LLM 作为控制器，调度多种专家模型完成复杂 AI 任务。",
+        "note": "Direct answer baseline：不使用外部模型，仅模拟直接文本回答。"
+      },
+      "single_model": {
+        "method": "single_model",
+        "case_id": "text_summary",
+        "success": true,
+        "steps": 1,
+        "model_calls": 1,
+        "estimated_tokens": 31,
+        "output": "HuggingGPT 用 LLM 作为控制器，调度多种专家模型完成复杂 AI 任务。",
+        "final_response": "HuggingGPT 用 LLM 作为控制器，调度多种专家模型完成复杂 AI 任务。",
+        "selected_model": {
+          "id": "text-summarizer",
+          "task": "text_summarization",
+          "description": "本地规则模型：把一段文本压缩为一句话摘要。"
+        },
+        "note": "Single-model baseline：只选择一个本地模型，不进行多子任务串联。"
+      },
+      "hugginggpt_style": {
+        "method": "hugginggpt_style",
+        "case_id": "text_summary",
+        "success": true,
+        "steps": 4,
+        "model_calls": 1,
+        "estimated_tokens": 112,
+        "output": "HuggingGPT 用 LLM 作为控制器，调度多种专家模型完成复杂 AI 任务。",
+        "final_response": "HuggingGPT 用 LLM 作为控制器，调度多种专家模型完成复杂 AI 任务。",
+        "plan": [
+          {
+            "id": "s1",
+            "task": "text_summarization",
+            "instruction": "用一句话总结输入文本",
+            "depends_on": []
+          }
+        ],
+        "model_selection": [
+          {
+            "subtask_id": "s1",
+            "task": "text_summarization",
+            "model": "text-summarizer",
+            "description": "本地规则模型：把一段文本压缩为一句话摘要。"
+          }
+        ],
+        "executions": [
+          {
+            "subtask_id": "s1",
+            "task": "text_summarization",
+            "model": "text-summarizer",
+            "output": "HuggingGPT 用 LLM 作为控制器，调度多种专家模型完成复杂 AI 任务。"
+          }
+        ],
+        "stages": [
+          {
+            "key": "task_planning",
+            "label": "任务规划",
+            "summary": "1 个子任务",
+            "lines": [
+              "s1 · text_summarization · 用一句话总结输入文本"
+            ]
+          },
+          {
+            "key": "model_selection",
+            "label": "模型选择",
+            "summary": "1 次模型选择",
+            "lines": [
+              "s1 → text-summarizer（本地规则模型：把一段文本压缩为一句话摘要。）"
+            ]
+          },
+          {
+            "key": "task_execution",
+            "label": "任务执行",
+            "summary": "1 次模型调用",
+            "lines": [
+              "s1 ← text-summarizer：HuggingGPT 用 LLM 作为控制器，调度多种专家模型完成复杂 AI 任务。"
+            ]
+          },
+          {
+            "key": "response_generation",
+            "label": "响应生成",
+            "summary": "整合结果并返回",
+            "lines": [
+              "汇总 1 个子任务结果。",
+              "最终答案：HuggingGPT 用 LLM 作为控制器，调度多种专家模型完成复杂 AI 任务。"
+            ]
+          }
+        ],
+        "note": "HuggingGPT-style 四阶段规则模拟：规划、选模、执行、响应生成。"
+      }
+    },
+    {
+      "id": "image_classification",
+      "title": "图像分类",
+      "category": "vision",
+      "category_label": "视觉任务",
+      "request": "请判断这张 mock 图片中的主体类别，并给出英文类别标签。",
+      "input": {
+        "image": "mock://cat_001.png",
+        "image_note": "mock 图像输入，没有真实像素数据；本地视觉模型负责模拟分类。"
+      },
+      "expected": "cat",
+      "direct_answer": {
+        "method": "direct_answer",
+        "case_id": "image_classification",
+        "success": false,
+        "steps": 1,
+        "model_calls": 0,
+        "estimated_tokens": 26,
+        "output": "无法从文本直接判断图像类别。",
+        "final_response": "无法从文本直接判断图像类别。",
+        "note": "Direct answer baseline：不使用外部模型，仅模拟直接文本回答。"
+      },
+      "single_model": {
+        "method": "single_model",
+        "case_id": "image_classification",
+        "success": true,
+        "steps": 1,
+        "model_calls": 1,
+        "estimated_tokens": 22,
+        "output": "cat",
+        "final_response": "cat",
+        "selected_model": {
+          "id": "image-classifier",
+          "task": "image_classification",
+          "description": "本地规则模型：对 mock 图像返回一个类别标签。"
+        },
+        "note": "Single-model baseline：只选择一个本地模型，不进行多子任务串联。"
+      },
+      "hugginggpt_style": {
+        "method": "hugginggpt_style",
+        "case_id": "image_classification",
+        "success": true,
+        "steps": 4,
+        "model_calls": 1,
+        "estimated_tokens": 80,
+        "output": "cat",
+        "final_response": "cat",
+        "plan": [
+          {
+            "id": "s1",
+            "task": "image_classification",
+            "instruction": "对 mock 图像 cat_001.png 进行分类",
+            "depends_on": []
+          }
+        ],
+        "model_selection": [
+          {
+            "subtask_id": "s1",
+            "task": "image_classification",
+            "model": "image-classifier",
+            "description": "本地规则模型：对 mock 图像返回一个类别标签。"
+          }
+        ],
+        "executions": [
+          {
+            "subtask_id": "s1",
+            "task": "image_classification",
+            "model": "image-classifier",
+            "output": "cat"
+          }
+        ],
+        "stages": [
+          {
+            "key": "task_planning",
+            "label": "任务规划",
+            "summary": "1 个子任务",
+            "lines": [
+              "s1 · image_classification · 对 mock 图像 cat_001.png 进行分类"
+            ]
+          },
+          {
+            "key": "model_selection",
+            "label": "模型选择",
+            "summary": "1 次模型选择",
+            "lines": [
+              "s1 → image-classifier（本地规则模型：对 mock 图像返回一个类别标签。）"
+            ]
+          },
+          {
+            "key": "task_execution",
+            "label": "任务执行",
+            "summary": "1 次模型调用",
+            "lines": [
+              "s1 ← image-classifier：cat"
+            ]
+          },
+          {
+            "key": "response_generation",
+            "label": "响应生成",
+            "summary": "整合结果并返回",
+            "lines": [
+              "汇总 1 个子任务结果。",
+              "最终答案：cat"
+            ]
+          }
+        ],
+        "note": "HuggingGPT-style 四阶段规则模拟：规划、选模、执行、响应生成。"
+      }
+    },
+    {
+      "id": "document_qa",
+      "title": "文档问答",
+      "category": "document",
+      "category_label": "文档任务",
+      "request": "根据给定文档回答问题：论文把大语言模型比作什么角色？",
+      "input": {
+        "document": "HuggingGPT 主张让大语言模型扮演控制器（controller），负责规划任务、选择模型、执行任务并汇总响应。",
+        "question": "论文把大语言模型比作什么角色？"
+      },
+      "expected": "控制器",
+      "direct_answer": {
+        "method": "direct_answer",
+        "case_id": "document_qa",
+        "success": true,
+        "steps": 1,
+        "model_calls": 0,
+        "estimated_tokens": 19,
+        "output": "控制器",
+        "final_response": "控制器",
+        "note": "Direct answer baseline：不使用外部模型，仅模拟直接文本回答。"
+      },
+      "single_model": {
+        "method": "single_model",
+        "case_id": "document_qa",
+        "success": true,
+        "steps": 1,
+        "model_calls": 1,
+        "estimated_tokens": 20,
+        "output": "控制器",
+        "final_response": "控制器",
+        "selected_model": {
+          "id": "doc-qa",
+          "task": "document_qa",
+          "description": "本地规则模型：根据给定文档回答一个问题。"
+        },
+        "note": "Single-model baseline：只选择一个本地模型，不进行多子任务串联。"
+      },
+      "hugginggpt_style": {
+        "method": "hugginggpt_style",
+        "case_id": "document_qa",
+        "success": true,
+        "steps": 4,
+        "model_calls": 1,
+        "estimated_tokens": 72,
+        "output": "控制器",
+        "final_response": "控制器",
+        "plan": [
+          {
+            "id": "s1",
+            "task": "document_qa",
+            "instruction": "在文档中定位问题的答案",
+            "depends_on": []
+          }
+        ],
+        "model_selection": [
+          {
+            "subtask_id": "s1",
+            "task": "document_qa",
+            "model": "doc-qa",
+            "description": "本地规则模型：根据给定文档回答一个问题。"
+          }
+        ],
+        "executions": [
+          {
+            "subtask_id": "s1",
+            "task": "document_qa",
+            "model": "doc-qa",
+            "output": "控制器"
+          }
+        ],
+        "stages": [
+          {
+            "key": "task_planning",
+            "label": "任务规划",
+            "summary": "1 个子任务",
+            "lines": [
+              "s1 · document_qa · 在文档中定位问题的答案"
+            ]
+          },
+          {
+            "key": "model_selection",
+            "label": "模型选择",
+            "summary": "1 次模型选择",
+            "lines": [
+              "s1 → doc-qa（本地规则模型：根据给定文档回答一个问题。）"
+            ]
+          },
+          {
+            "key": "task_execution",
+            "label": "任务执行",
+            "summary": "1 次模型调用",
+            "lines": [
+              "s1 ← doc-qa：控制器"
+            ]
+          },
+          {
+            "key": "response_generation",
+            "label": "响应生成",
+            "summary": "整合结果并返回",
+            "lines": [
+              "汇总 1 个子任务结果。",
+              "最终答案：控制器"
+            ]
+          }
+        ],
+        "note": "HuggingGPT-style 四阶段规则模拟：规划、选模、执行、响应生成。"
+      }
+    },
+    {
+      "id": "translation",
+      "title": "翻译",
+      "category": "translation",
+      "category_label": "语言转换",
+      "request": "把下面的英文翻译成中文：Good morning, everyone.",
+      "input": {
+        "source_text": "Good morning, everyone.",
+        "source_lang": "English",
+        "target_lang": "Chinese"
+      },
+      "expected": "大家早上好。",
+      "direct_answer": {
+        "method": "direct_answer",
+        "case_id": "translation",
+        "success": true,
+        "steps": 1,
+        "model_calls": 0,
+        "estimated_tokens": 17,
+        "output": "大家早上好。",
+        "final_response": "大家早上好。",
+        "note": "Direct answer baseline：不使用外部模型，仅模拟直接文本回答。"
+      },
+      "single_model": {
+        "method": "single_model",
+        "case_id": "translation",
+        "success": true,
+        "steps": 1,
+        "model_calls": 1,
+        "estimated_tokens": 20,
+        "output": "大家早上好。",
+        "final_response": "大家早上好。",
+        "selected_model": {
+          "id": "translator",
+          "task": "translation",
+          "description": "本地规则模型：在指定的源语言和目标语言之间翻译。"
+        },
+        "note": "Single-model baseline：只选择一个本地模型，不进行多子任务串联。"
+      },
+      "hugginggpt_style": {
+        "method": "hugginggpt_style",
+        "case_id": "translation",
+        "success": true,
+        "steps": 4,
+        "model_calls": 1,
+        "estimated_tokens": 80,
+        "output": "大家早上好。",
+        "final_response": "大家早上好。",
+        "plan": [
+          {
+            "id": "s1",
+            "task": "translation",
+            "instruction": "将英文问候语翻译成中文",
+            "depends_on": []
+          }
+        ],
+        "model_selection": [
+          {
+            "subtask_id": "s1",
+            "task": "translation",
+            "model": "translator",
+            "description": "本地规则模型：在指定的源语言和目标语言之间翻译。"
+          }
+        ],
+        "executions": [
+          {
+            "subtask_id": "s1",
+            "task": "translation",
+            "model": "translator",
+            "output": "大家早上好。"
+          }
+        ],
+        "stages": [
+          {
+            "key": "task_planning",
+            "label": "任务规划",
+            "summary": "1 个子任务",
+            "lines": [
+              "s1 · translation · 将英文问候语翻译成中文"
+            ]
+          },
+          {
+            "key": "model_selection",
+            "label": "模型选择",
+            "summary": "1 次模型选择",
+            "lines": [
+              "s1 → translator（本地规则模型：在指定的源语言和目标语言之间翻译。）"
+            ]
+          },
+          {
+            "key": "task_execution",
+            "label": "任务执行",
+            "summary": "1 次模型调用",
+            "lines": [
+              "s1 ← translator：大家早上好。"
+            ]
+          },
+          {
+            "key": "response_generation",
+            "label": "响应生成",
+            "summary": "整合结果并返回",
+            "lines": [
+              "汇总 1 个子任务结果。",
+              "最终答案：大家早上好。"
+            ]
+          }
+        ],
+        "note": "HuggingGPT-style 四阶段规则模拟：规划、选模、执行、响应生成。"
+      }
+    },
+    {
+      "id": "chart_generation",
+      "title": "图表生成",
+      "category": "charts",
+      "category_label": "图表任务",
+      "request": "根据季度销量数据生成柱状图，并标出总和。",
+      "input": {
+        "data": [
+          {
+            "label": "Q1",
+            "value": 12
+          },
+          {
+            "label": "Q2",
+            "value": 18
+          },
+          {
+            "label": "Q3",
+            "value": 15
+          }
+        ],
+        "requested_chart": "bar"
+      },
+      "expected": "柱状图：Q1=12，Q2=18，Q3=15；总计 45。",
+      "direct_answer": {
+        "method": "direct_answer",
+        "case_id": "chart_generation",
+        "success": false,
+        "steps": 1,
+        "model_calls": 0,
+        "estimated_tokens": 23,
+        "output": "无法生成图表，需要专用图表模型。",
+        "final_response": "无法生成图表，需要专用图表模型。",
+        "note": "Direct answer baseline：不使用外部模型，仅模拟直接文本回答。"
+      },
+      "single_model": {
+        "method": "single_model",
+        "case_id": "chart_generation",
+        "success": false,
+        "steps": 1,
+        "model_calls": 1,
+        "estimated_tokens": 27,
+        "output": "柱状图已生成：Q1、Q2、Q3（未计算总计）。",
+        "final_response": "柱状图已生成：Q1、Q2、Q3（未计算总计）。",
+        "selected_model": {
+          "id": "chart-generator",
+          "task": "chart_generation",
+          "description": "本地规则模型：根据已分析的数据生成图表规格。"
+        },
+        "note": "Single-model baseline：只选择一个本地模型，不进行多子任务串联。"
+      },
+      "hugginggpt_style": {
+        "method": "hugginggpt_style",
+        "case_id": "chart_generation",
+        "success": true,
+        "steps": 4,
+        "model_calls": 2,
+        "estimated_tokens": 139,
+        "output": "柱状图：Q1=12，Q2=18，Q3=15；总计 45。",
+        "final_response": "柱状图：Q1=12，Q2=18，Q3=15；总计 45。",
+        "plan": [
+          {
+            "id": "s1",
+            "task": "data_analysis",
+            "instruction": "汇总季度销量并计算总和",
+            "depends_on": []
+          },
+          {
+            "id": "s2",
+            "task": "chart_generation",
+            "instruction": "根据分析结果生成柱状图规格",
+            "depends_on": [
+              "s1"
+            ]
+          }
+        ],
+        "model_selection": [
+          {
+            "subtask_id": "s1",
+            "task": "data_analysis",
+            "model": "table-analyzer",
+            "description": "本地规则模型：汇总表格数值并计算总量。"
+          },
+          {
+            "subtask_id": "s2",
+            "task": "chart_generation",
+            "model": "chart-generator",
+            "description": "本地规则模型：根据已分析的数据生成图表规格。"
+          }
+        ],
+        "executions": [
+          {
+            "subtask_id": "s1",
+            "task": "data_analysis",
+            "model": "table-analyzer",
+            "output": "Q1=12，Q2=18，Q3=15；总计 45"
+          },
+          {
+            "subtask_id": "s2",
+            "task": "chart_generation",
+            "model": "chart-generator",
+            "output": "柱状图：Q1=12，Q2=18，Q3=15；总计 45。"
+          }
+        ],
+        "stages": [
+          {
+            "key": "task_planning",
+            "label": "任务规划",
+            "summary": "2 个子任务",
+            "lines": [
+              "s1 · data_analysis · 汇总季度销量并计算总和",
+              "s2 · chart_generation · 根据分析结果生成柱状图规格；依赖 s1"
+            ]
+          },
+          {
+            "key": "model_selection",
+            "label": "模型选择",
+            "summary": "2 次模型选择",
+            "lines": [
+              "s1 → table-analyzer（本地规则模型：汇总表格数值并计算总量。）",
+              "s2 → chart-generator（本地规则模型：根据已分析的数据生成图表规格。）"
+            ]
+          },
+          {
+            "key": "task_execution",
+            "label": "任务执行",
+            "summary": "2 次模型调用",
+            "lines": [
+              "s1 ← table-analyzer：Q1=12，Q2=18，Q3=15；总计 45",
+              "s2 ← chart-generator：柱状图：Q1=12，Q2=18，Q3=15；总计 45。"
+            ]
+          },
+          {
+            "key": "response_generation",
+            "label": "响应生成",
+            "summary": "整合结果并返回",
+            "lines": [
+              "汇总 2 个子任务结果。",
+              "最终答案：柱状图：Q1=12，Q2=18，Q3=15；总计 45。"
+            ]
+          }
+        ],
+        "note": "HuggingGPT-style 四阶段规则模拟：规划、选模、执行、响应生成。"
+      }
+    }
+  ]
+}
