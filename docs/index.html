@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <meta name="description" content="HuggingGPT 中文交互式论文导读：LLM 控制器、四阶段任务流水线、5 个规则模拟样例、论文公开信息、局限和科研传播启示。">
+  <title>HuggingGPT 交互式论文导读｜Solving AI Tasks with ChatGPT and its Friends in Hugging Face</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23102b2d'/%3E%3Ctext x='32' y='44' font-size='38' text-anchor='middle' fill='%23e3a23c' font-family='Georgia'%3EH%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="assets/styles.css">
+</head>
+<body id="top">
+  <a class="skip-link" href="#main">跳到正文</a>
+
+  <header class="site-header" id="siteHeader">
+    <div class="nav-wrap">
+      <a class="brand" href="#top" aria-label="返回页面顶部">
+        <span class="brand-mark" aria-hidden="true">H</span>
+        <span class="brand-text">HuggingGPT 导读</span>
+        <span class="brand-tag">NeurIPS 2023</span>
+      </a>
+      <nav class="site-nav" aria-label="页面章节">
+        <a href="#motivation">背景</a>
+        <a href="#method">方法</a>
+        <a href="#lab">交互演示</a>
+        <a href="#public">公开信息</a>
+        <a href="#limits">局限</a>
+        <a href="#spread">传播重塑</a>
+        <a href="#quiz">自测</a>
+        <a href="#references">参考</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <div id="dataError" class="data-error" role="alert" hidden></div>
+
+    <section class="hero" aria-labelledby="heroTitle">
+      <div class="hero-copy">
+        <p class="hero-kicker">新芽计划 · 科研成果传播重塑 · 第 3 次作业</p>
+        <h1 id="heroTitle">
+          <span class="hero-name">HuggingGPT:</span>
+          <span class="hero-paper-title">Solving AI Tasks with ChatGPT and its Friends in Hugging Face</span>
+        </h1>
+        <p class="hero-summary" id="heroSummary"></p>
+        <p class="hero-authors" id="heroAuthors"></p>
+        <div class="hero-meta" aria-label="论文基本信息">
+          <span class="pill">NeurIPS 2023</span>
+          <span class="pill">arXiv:2303.17580</span>
+          <span class="pill">LLM 控制器 + 专家模型</span>
+        </div>
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="#lab">进入交互演示 <span aria-hidden="true">↘</span></a>
+          <a class="btn btn-ghost" href="#method">先看四阶段</a>
+        </div>
+        <p class="hero-note" id="heroNote"></p>
+      </div>
+
+      <div class="hero-visual" aria-label="HuggingGPT 四阶段流水线示意">
+        <div class="visual-head"><span>controller → experts → answer</span><span class="visual-dot" aria-hidden="true"></span></div>
+        <div class="visual-node node-thought">
+          <span class="visual-no">01</span>
+          <div>
+            <strong>Task Planning</strong>
+            <small>把请求拆成 1–3 个子任务，识别依赖</small>
+          </div>
+          <div class="visual-arrow" aria-hidden="true">↓</div>
+        </div>
+        <div class="visual-node node-action">
+          <span class="visual-no">02</span>
+          <div>
+            <strong>Model Selection</strong>
+            <small>阅读模型描述，选择专业模型</small>
+          </div>
+          <div class="visual-arrow" aria-hidden="true">↓</div>
+        </div>
+        <div class="visual-node node-observation">
+          <span class="visual-no">03</span>
+          <div>
+            <strong>Task Execution</strong>
+            <small>执行子任务并返回 local mock 输出</small>
+          </div>
+          <div class="visual-arrow" aria-hidden="true">↓</div>
+        </div>
+        <div class="visual-node node-final">
+          <span class="visual-no">04</span>
+          <div>
+            <strong>Response Generation</strong>
+            <small>汇总结果，生成最终响应</small>
+          </div>
+        </div>
+        <div class="visual-return">LLM 是控制器，不是唯一的专家模型</div>
+      </div>
+    </section>
+
+    <section class="quick-nav" id="readingNavSection" aria-labelledby="readingNavTitle">
+      <div class="quick-nav-inner">
+        <div class="quick-nav-head">
+          <p class="kicker">READING MAP</p>
+          <h2 id="readingNavTitle">阅读导航</h2>
+        </div>
+        <div class="quick-nav-grid" id="readingNav"></div>
+      </div>
+    </section>
+
+    <section class="section" id="motivation" aria-labelledby="motivationTitle">
+      <div class="section-head">
+        <p class="kicker">01 / 背景与动机</p>
+        <h2 id="motivationTitle">一个模型很强，但不等于什么都会</h2>
+        <p class="section-intro">大语言模型擅长理解、生成、交互和推理，却不能独自覆盖所有模态与专业任务。与此同时，Hugging Face 等社区已经有大量图像、语音、文档和数据分析模型，但它们彼此不会自动协同。</p>
+      </div>
+
+      <div class="three-grid">
+        <article class="card">
+          <span class="card-label">LLM 的能力</span>
+          <h3>理解请求与组织步骤</h3>
+          <p>LLM 可以把自然语言请求变成结构化任务，判断步骤之间的关系，并在最后把多个结果组织成人能读懂的答复。</p>
+        </article>
+        <article class="card">
+          <span class="card-label">专家模型的能力</span>
+          <h3>擅长具体模态与任务</h3>
+          <p>图像分类、语音识别、文档问答、翻译和图表生成各自存在专门模型；它们通常不擅长理解一个跨模态的长请求。</p>
+        </article>
+        <article class="card card-accent">
+          <span class="card-label">HuggingGPT 的机会</span>
+          <h3>把“会规划”与“会执行”接起来</h3>
+          <p>让 LLM 做控制器，把子任务交给合适的专家模型，再把执行结果交回控制器整合。语言成为连接用户、控制器和模型的通用接口。</p>
+        </article>
+      </div>
+
+      <div class="problem-band">
+        <div>
+          <span class="band-label">PAPER QUESTION</span>
+          <h3>能不能让 LLM 负责编排，而不是包办所有专业任务？</h3>
+        </div>
+        <div>
+          <p>论文的答案是：把 ChatGPT 这样的 LLM 作为 controller，连接 Hugging Face 上的专家模型，形成任务规划、模型选择、任务执行与响应生成的闭环。</p>
+        </div>
+      </div>
+
+      <p class="scope-note">范围说明：以上是论文的问题设定与系统定位；本页的 5 个交互样例是本地规则模拟，不是论文复现。</p>
+    </section>
+
+    <section class="section" id="method" aria-labelledby="methodTitle">
+      <div class="section-head">
+        <p class="kicker">02 / 方法拆解</p>
+        <h2 id="methodTitle">四阶段：从用户请求到最终响应</h2>
+        <p class="section-intro">HuggingGPT 的核心不是训练一个更大的模型，而是让 LLM 在上下文中规划任务、检查模型描述、调用外部模型，并将观察结果写回最终回答。</p>
+      </div>
+
+      <div class="public-facts-grid">
+        <article class="method-panel hugginggpt-panel">
+          <span class="method-tag">STAGE 01</span>
+          <h3>任务规划</h3>
+          <p class="method-sub">Task Planning</p>
+          <p>控制器解析用户请求，把它拆成 1–3 个可执行子任务，并判断子任务之间的依赖关系和资源需求。</p>
+        </article>
+        <article class="method-panel hugginggpt-panel">
+          <span class="method-tag">STAGE 02</span>
+          <h3>模型选择</h3>
+          <p class="method-sub">Model Selection</p>
+          <p>根据 Hugging Face 中模型的功能描述与可用性，为每个子任务分配合适的专家模型；不是让一个模型承担所有任务。</p>
+        </article>
+        <article class="method-panel hugginggpt-panel">
+          <span class="method-tag">STAGE 03</span>
+          <h3>任务执行</h3>
+          <p class="method-sub">Task Execution</p>
+          <p>调用被选中的模型执行子任务，记录输入、输出与失败信息；有依赖的任务需要等待上游结果。</p>
+        </article>
+        <article class="method-panel hugginggpt-panel">
+          <span class="method-tag">STAGE 04</span>
+          <h3>响应生成</h3>
+          <p class="method-sub">Response Generation</p>
+          <p>控制器汇总多个模型的执行结果，面向用户原始请求生成最终自然语言响应。</p>
+        </article>
+      </div>
+
+      <div class="two-col" style="margin-top:16px">
+        <div class="panel">
+          <p class="kicker">PROMPT SKETCH</p>
+          <h3>控制器需要什么上下文？</h3>
+          <pre class="code-block">输入：
+- 用户请求
+- 可用模型：ID + 功能描述 + 可用性
+
+指令：
+1) 把请求拆成子任务，标记依赖；
+2) 为每个子任务选择模型；
+3) 记录执行结果；
+4) 基于执行结果回答用户。</pre>
+          <p class="source-note">这是对 HuggingGPT 提示范式的教学性概括，不是论文原文。</p>
+        </div>
+        <div class="panel">
+          <p class="kicker">RELATED WORK</p>
+          <h3>与 CoT、ReAct 的关系</h3>
+          <ul class="feature-list">
+            <li><strong>CoT</strong> 让中间推理显式出现在上下文里；HuggingGPT 进一步把“中间步骤”的一部分外包给外部模型执行。</li>
+            <li><strong>ReAct</strong> 让推理与行动、观察交替发生；HuggingGPT 同样让 LLM 协调外部行动，但重点是多个专家模型之间的任务编排。</li>
+            <li><strong>差异</strong> HuggingGPT 的“行动”是选模型、调用模型与整合结果；它还要处理模型描述、子任务依赖和跨模态输出。</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="lab" aria-labelledby="labTitle">
+      <div class="section-head">
+        <p class="kicker">03 / 交互演示</p>
+        <h2 id="labTitle">5 个 mock 样例，三种方法</h2>
+        <p class="section-intro">每个样例都可以逐步查看 HuggingGPT-style 的任务规划、模型选择、任务执行和响应生成，同时对照 Direct answer 与 Single-model baseline。所有结果都是测试性质的规则模拟。</p>
+      </div>
+
+      <div class="lab-project" id="projectStrip"></div>
+
+      <div class="lab-shell">
+        <div class="case-tabs" id="caseTabs" role="group" aria-label="选择 5 个样例"></div>
+
+        <div class="case-head">
+          <div class="case-head-top">
+            <span class="case-kicker" id="caseKicker">CASE 1 / 5</span>
+            <span class="case-category" id="caseCategory"></span>
+          </div>
+          <h3 id="caseQuestion"></h3>
+          <p class="case-hint">左侧按四个阶段逐步展开；右侧持续显示两种基线的结果。阶段性判定与三方对照会在完成四阶段后出现。</p>
+          <div class="case-input" id="caseInput"></div>
+        </div>
+
+        <div class="lab-controls" aria-label="四阶段演示控制">
+          <div class="lab-buttons">
+            <button class="btn btn-ghost btn-small" type="button" id="prevStep">上一步</button>
+            <button class="btn btn-primary btn-small" type="button" id="nextStep">下一步</button>
+            <button class="btn btn-ghost btn-small" type="button" id="autoPlay" aria-pressed="false">自动播放</button>
+            <button class="btn btn-ghost btn-small" type="button" id="resetStep">重置</button>
+          </div>
+          <p class="lab-progress" id="progressText" aria-live="polite">阶段 0 / 4</p>
+        </div>
+
+        <div class="compare-grid">
+          <article class="method-panel hugginggpt-panel">
+            <header class="method-head">
+              <div>
+                <span class="method-tag">HuggingGPT-style</span>
+                <h3>四阶段规则模拟</h3>
+              </div>
+              <span class="method-state" id="pipelineState">未开始</span>
+            </header>
+            <div class="stage-rail" id="stageRail" role="group" aria-label="四阶段步骤"></div>
+            <div class="stage-body" id="stageBody" aria-live="polite"></div>
+          </article>
+
+          <aside class="baseline-column" aria-label="基线方法对照">
+            <article class="baseline-card" id="directCard"></article>
+            <article class="baseline-card" id="singleCard"></article>
+          </aside>
+        </div>
+
+        <div class="case-summary" id="caseSummary" hidden aria-live="polite"></div>
+
+        <p class="lab-disclaimer" id="labDisclaimer"></p>
+      </div>
+
+      <noscript><p class="noscript-note">交互演示与数据展示需要 JavaScript；请通过本地静态服务器或线上页面打开本页。</p></noscript>
+    </section>
+
+    <section class="section" id="public" aria-labelledby="publicTitle">
+      <div class="section-head">
+        <p class="kicker">04 / 论文公开信息</p>
+        <h2 id="publicTitle">论文在说什么，不说什么</h2>
+        <p class="section-intro">本节只列出论文公开的方法、系统定位与可核实的结构性事实；不把未逐项核验的性能数字写进页面，也不把本页规则模拟当作论文结果。</p>
+      </div>
+
+      <div class="callout warn">
+        <span class="callout-mark" aria-hidden="true">!</span>
+        <div>
+          <strong>论文公开信息与本次模拟结果分开标注。</strong>
+          <p>论文使用 ChatGPT 作为控制器、连接 Hugging Face 上的专家模型；本页的 Direct、Single-model 和 HuggingGPT-style 轨迹均由本作业的人工规则生成。</p>
+        </div>
+      </div>
+
+      <div class="public-facts-grid" id="publicFacts"></div>
+
+      <div class="table-wrap">
+        <table>
+          <caption>论文系统与本页交互演示的边界对照</caption>
+          <thead>
+            <tr><th scope="col">对象</th><th scope="col">控制器</th><th scope="col">专家模型</th><th scope="col">真实调用</th><th scope="col">结果性质</th></tr>
+          </thead>
+          <tbody>
+            <tr><th scope="row">论文 HuggingGPT</th><td>ChatGPT</td><td>Hugging Face 模型</td><td>论文报告的系统实现</td><td>论文公开信息</td></tr>
+            <tr><th scope="row">本页交互</th><td>规则执行器</td><td>本地 mock 模型库</td><td>否</td><td>课程作业规则模拟</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p class="source-note">公开实现参考：<a href="https://github.com/microsoft/JARVIS" target="_blank" rel="noreferrer">microsoft/JARVIS</a>；论文主页：<a href="https://arxiv.org/abs/2303.17580" target="_blank" rel="noreferrer">arXiv:2303.17580</a>。</p>
+    </section>
+
+    <section class="section" id="limits" aria-labelledby="limitsTitle">
+      <div class="section-head">
+        <p class="kicker">05 / 局限与边界</p>
+        <h2 id="limitsTitle">多模型协作不是免费午餐</h2>
+        <p class="section-intro">把任务交给多个模型会引入新的失败面：控制器可能规划错、模型可能选错、调用可能失败、汇总可能失真。越长的流水线，越需要保留可核验的执行记录。</p>
+      </div>
+      <div class="limits-grid" id="limitGrid"></div>
+    </section>
+
+    <section class="section" id="spread" aria-labelledby="spreadTitle">
+      <div class="section-head">
+        <p class="kicker">06 / 科研传播重塑</p>
+        <h2 id="spreadTitle">paper2poster / ppt / video 也需要控制器</h2>
+        <p class="section-intro">HuggingGPT 的启发不是“让一个模型包办一切”，而是把传播素材生成拆成可规划、可调度、可记录的子任务，并在生成后做跨模态一致性检查。</p>
+      </div>
+
+      <div class="spread-flow-wrap">
+        <span class="flow-label">PAPER → POSTER / PPT / VIDEO：四步流水线</span>
+        <ol class="spread-flow" id="spreadFlow"></ol>
+      </div>
+
+      <div class="spread-modes four" id="spreadModes"></div>
+
+      <div class="callout">
+        <span class="callout-mark" aria-hidden="true">✓</span>
+        <div>
+          <strong>建议的传播系统指标</strong>
+          <p>任务成功率、模型调用数、端到端时延、调用成本、证据覆盖率、跨模态一致性、人工修改量。把“看起来专业”与“可核验”分开评价。</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="quiz" aria-labelledby="quizTitle">
+      <div class="quiz-head">
+        <div class="section-head" style="margin-bottom:0">
+          <p class="kicker">07 / 自测</p>
+          <h2 id="quizTitle">五道题，检查方法与边界</h2>
+          <p class="section-intro">点击选项查看反馈；每题只允许作答一次。题目检查四阶段、模型库、与 CoT/ReAct 的关系，以及本页模拟的真实性边界。</p>
+        </div>
+        <div class="quiz-toolbar">
+          <p id="quizScore" class="quiz-score" aria-live="polite">已答 0 / 5 · 答对 0</p>
+          <button class="btn btn-ghost btn-small" type="button" id="resetQuiz">重新答题</button>
+        </div>
+      </div>
+
+      <div class="quiz-grid" id="quizList"></div>
+      <noscript><p class="noscript-note">自测需要 JavaScript。</p></noscript>
+    </section>
+
+    <section class="section" id="references" aria-labelledby="referencesTitle">
+      <div class="section-head">
+        <p class="kicker">08 / 参考文献与来源</p>
+        <h2 id="referencesTitle">可核对，才可传播</h2>
+        <p class="section-intro">本页是课程作业中的学习作品，不是论文官方页面。论文方法依据公开资料整理；交互实验数据来自本作业实际运行。</p>
+      </div>
+      <div class="reference-grid" id="referenceGrid"></div>
+      <p class="source-note" id="sourceNote"></p>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <div>
+        <p class="footer-brand">HuggingGPT 交互式论文导读</p>
+        <p id="footerMeta"></p>
+        <p id="footerUsage"></p>
+        <p>参考文献：Shen, Y. et al. (2023). <em>HuggingGPT: Solving AI Tasks with ChatGPT and its Friends in Hugging Face</em>. NeurIPS 2023. <a href="https://arxiv.org/abs/2303.17580">arXiv:2303.17580</a>.</p>
+      </div>
+      <div>
+        <p id="footerDisclaimer"></p>
+        <p><a href="#top">回到顶部 ↑</a></p>
+      </div>
+    </div>
+  </footer>
+
+  <script src="assets/app.js" defer></script>
+</body>
+</html>
