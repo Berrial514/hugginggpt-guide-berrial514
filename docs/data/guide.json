@@ -1,0 +1,253 @@
+{
+  "meta": {
+    "title": "HuggingGPT: Solving AI Tasks with ChatGPT and its Friends in Hugging Face",
+    "shortTitle": "HuggingGPT",
+    "venue": "NeurIPS 2023",
+    "authors": [
+      "Yongliang Shen",
+      "Kaitao Song",
+      "Xu Tan",
+      "Dongsheng Li",
+      "Weiming Lu",
+      "Yueting Zhuang"
+    ],
+    "summary": "让大语言模型充当控制器，把用户请求拆成任务，从 Hugging Face 选择专家模型执行，并汇总结果，从而把语言、视觉、语音等不同模型组织成一条任务流水线。",
+    "paperUrl": "https://arxiv.org/abs/2303.17580",
+    "codeUrl": "https://github.com/microsoft/JARVIS",
+    "assignment": "新芽计划 · 科研成果传播重塑 · 第 3 次作业",
+    "venueLong": "NeurIPS 2023",
+    "generatedAt": "2026-12-28",
+    "disclaimer": "本页交互实验为规则模拟，非真实 LLM 复现，也不是 ChatGPT、HuggingGPT 或 Hugging Face API 的真实调用；论文公开信息与本次模拟结果分开标注。",
+    "usage": "仅用于课程作业与学习交流，不作为论文官方页面或正式科研评价依据。",
+    "sourceNote": "论文方法、系统定位和公开实现信息依据 Shen et al. (2023), HuggingGPT, NeurIPS 2023, arXiv:2303.17580；代码实现为 microsoft/JARVIS；交互实验数据来自本作业的五个自建 mock 样例。",
+    "projectStats": [
+      {
+        "value": "5",
+        "label": "自建样例"
+      },
+      {
+        "value": "4",
+        "label": "流水线阶段"
+      },
+      {
+        "value": "3",
+        "label": "对照方法"
+      }
+    ]
+  },
+  "readingNav": [
+    {
+      "kicker": "01",
+      "title": "背景与动机",
+      "description": "为什么需要 LLM 控制器与多个专家模型协作？",
+      "href": "#motivation"
+    },
+    {
+      "kicker": "02",
+      "title": "四阶段方法",
+      "description": "任务规划、模型选择、任务执行、响应生成。",
+      "href": "#method"
+    },
+    {
+      "kicker": "03",
+      "title": "交互演示",
+      "description": "5 个 mock 样例，逐步比较三种方法。",
+      "href": "#lab"
+    },
+    {
+      "kicker": "04",
+      "title": "论文公开信息",
+      "description": "可核实的方法与系统定位，不编造性能数字。",
+      "href": "#public"
+    },
+    {
+      "kicker": "05",
+      "title": "局限与边界",
+      "description": "规划误差、模型选择、执行成本和评估难题。",
+      "href": "#limits"
+    },
+    {
+      "kicker": "06",
+      "title": "传播重塑",
+      "description": "paper2poster / ppt / video 的规划与证据记录。",
+      "href": "#spread"
+    },
+    {
+      "kicker": "07",
+      "title": "自测与参考",
+      "description": "5 道自测、解析与参考文献。",
+      "href": "#quiz"
+    }
+  ],
+  "publicFacts": [
+    {
+      "label": "01 / CONTROLLER",
+      "title": "LLM 作为控制器",
+      "text": "HuggingGPT 让 ChatGPT 之类的 LLM 承担控制器角色，负责理解请求、规划任务、选择模型和整合结果；具体执行交给外部专家模型。"
+    },
+    {
+      "label": "02 / PIPELINE",
+      "title": "四阶段任务流水线",
+      "text": "公开方法包含 Task Planning、Model Selection、Task Execution、Response Generation 四个阶段，任务之间可以存在依赖关系。"
+    },
+    {
+      "label": "03 / ECOSYSTEM",
+      "title": "Hugging Face 模型生态",
+      "text": "模型选择依据 Hugging Face 中的模型功能描述与可用性；系统连接语言、视觉、语音等不同任务和模态。"
+    },
+    {
+      "label": "04 / INTERFACE",
+      "title": "语言作为通用接口",
+      "text": "论文把语言视为连接 LLM、用户请求与多种 AI 模型的通用接口，并公开了名为 JARVIS 的实现。"
+    }
+  ],
+  "limitations": [
+    {
+      "metric": "L1",
+      "title": "规划误差会级联",
+      "text": "如果 LLM 把请求拆错、漏掉依赖或计划了无法执行的任务，后续选模和执行会沿着错误计划继续，最后难以补救。"
+    },
+    {
+      "metric": "L2",
+      "title": "模型选择依赖描述",
+      "text": "模型库中的描述、标签和上下文可能不完整或过时；控制器可能选错模型、选择不可用模型，或忽略更合适的专家。"
+    },
+    {
+      "metric": "L3",
+      "title": "执行成本与可靠性",
+      "text": "每次调用都带来时延、资源、配额和失败重试成本；多模型链路越长，系统对网络、模型服务和依赖版本的敏感性越高。"
+    },
+    {
+      "metric": "L4",
+      "title": "汇总可能失真",
+      "text": "响应生成阶段要把多个模型输出整合成自然语言；如果汇总丢失关键限定、错误地把结果串起来，最终答案可能偏离实际执行结果。"
+    },
+    {
+      "metric": "L5",
+      "title": "评估与安全难题",
+      "text": "开放式多模态任务的评价标准不统一，模型调用记录还可能包含敏感输入；系统需要授权、脱敏、可审计日志和人工复核。"
+    },
+    {
+      "metric": "L6",
+      "title": "本页的模拟边界",
+      "text": "页面只用 5 个自建 mock 样例演示编排形态；Direct、Single-model 与 HuggingGPT-style 的结果都是人工规则设计，不能当作论文成绩或真实模型性能。"
+    }
+  ],
+  "spreadFlow": [
+    "把论文拆成 claim、图表与素材需求",
+    "为每类子任务选择生成或核验模型",
+    "记录模型调用、输入、输出与失败",
+    "跨模态检查数字、措辞和视觉一致性"
+  ],
+  "spreadModes": [
+    {
+      "index": "PLAN",
+      "title": "规划",
+      "text": "把 paper2poster、ppt、video 明确拆成脚本、版式、图像、语音和校验子任务；每个子任务有输入、输出和验收标准。"
+    },
+    {
+      "index": "ROUTE",
+      "title": "模型调度",
+      "text": "布局模型、图像模型、语音模型和检索工具各司其职；LLM 负责计划与路由，不承担所有专业生成。"
+    },
+    {
+      "index": "EVIDENCE",
+      "title": "证据记录",
+      "text": "保存每张图、每段话、每个数字来自哪个模型、哪个输入、哪次调用，方便复核引用和追溯修改。"
+    },
+    {
+      "index": "CHECK",
+      "title": "跨模态一致性",
+      "text": "海报、幻灯片、视频和论文中的数字、结论、限定语和视觉叙事必须一致；生成后再做一次独立核验。"
+    }
+  ],
+  "quiz": [
+    {
+      "question": "HuggingGPT 的四阶段流程是什么？",
+      "options": [
+        "任务规划 → 模型选择 → 任务执行 → 响应生成",
+        "模型微调 → 数据清洗 → 训练 → 部署",
+        "检索 → 排序 → 摘要 → 翻译",
+        "图像编码 → 文本解码 → 奖励建模 → 强化学习"
+      ],
+      "answerIndex": 0,
+      "explain": "论文的方法主线是 Task Planning、Model Selection、Task Execution、Response Generation。"
+    },
+    {
+      "question": "在 HuggingGPT 中，LLM 主要扮演什么角色？",
+      "options": [
+        "唯一的专家模型",
+        "任务的控制器",
+        "模型权重仓库",
+        "视觉编码器"
+      ],
+      "answerIndex": 1,
+      "explain": "LLM 作为 controller 解析请求、规划任务、选择外部模型并整合结果；具体子任务由 Hugging Face 模型执行。"
+    },
+    {
+      "question": "模型选择阶段主要依据什么？",
+      "options": [
+        "模型的参数数量越大越好",
+        "模型的随机种子",
+        "Hugging Face 中模型的功能描述与可用性",
+        "用户是否上传了论文 PDF"
+      ],
+      "answerIndex": 2,
+      "explain": "控制器需要从模型描述中判断哪个模型适合当前子任务；可用性、正确性和执行条件都会影响结果。"
+    },
+    {
+      "question": "HuggingGPT 与 ReAct 的关系，哪种说法更准确？",
+      "options": [
+        "二者完全相同，只是换了名字",
+        "HuggingGPT 不做任何规划",
+        "ReAct 只能调用 Hugging Face 模型",
+        "二者都让 LLM 协调外部行动/工具，但 HuggingGPT 更强调多模型任务编排与汇总"
+      ],
+      "answerIndex": 3,
+      "explain": "ReAct 强调推理与行动/观察交替，HuggingGPT 更强调将请求拆成任务、选择多个专家模型、执行并汇总。"
+    },
+    {
+      "question": "关于本页的 5 个交互样例，哪项为真？",
+      "options": [
+        "它们是真实 ChatGPT 的实时输出",
+        "它们是 Hugging Face 模型的真实推理结果",
+        "它们是人工规则模拟，不是 ChatGPT、HuggingGPT 或 Hugging Face API 的复现",
+        "它们可以用来估计论文报告的准确率"
+      ],
+      "answerIndex": 2,
+      "explain": "页面所有输入、计划、模型库和执行输出都由本作业编写为受控 mock；它们只展示结构与记录管线，不能与论文性能比较。"
+    }
+  ],
+  "references": [
+    {
+      "label": "[1]",
+      "title": "HuggingGPT (NeurIPS 2023)",
+      "detail": "Shen, Y., Song, K., Tan, X., Li, D., Lu, W., & Zhuang, Y. (2023). HuggingGPT: Solving AI Tasks with ChatGPT and its Friends in Hugging Face. NeurIPS 2023. arXiv:2303.17580.",
+      "url": "https://arxiv.org/abs/2303.17580"
+    },
+    {
+      "label": "[2]",
+      "title": "JARVIS 公开实现",
+      "detail": "Microsoft JARVIS：与 HuggingGPT 相关的开源实现与模型连接代码。",
+      "url": "https://github.com/microsoft/JARVIS"
+    },
+    {
+      "label": "[3]",
+      "title": "Chain-of-Thought Prompting",
+      "detail": "Wei, J., et al. (2022). Chain-of-Thought Prompting Elicits Reasoning in Large Language Models. NeurIPS 2022. arXiv:2201.11903.",
+      "url": "https://arxiv.org/abs/2201.11903"
+    },
+    {
+      "label": "[4]",
+      "title": "ReAct",
+      "detail": "Yao, S., Zhao, J., Yu, D., Du, N., Shafran, I., Narasimhan, K., & Cao, Y. (2023). ReAct: Synergizing Reasoning and Acting in Language Models. ICLR 2023. arXiv:2210.03629.",
+      "url": "https://arxiv.org/abs/2210.03629"
+    },
+    {
+      "label": "[5]",
+      "title": "Hugging Face Model Hub",
+      "detail": "公开模型与模型描述的生态入口；论文用它作为外部专家模型的来源示例。",
+      "url": "https://huggingface.co/models"
+    }
+  ]
+}
